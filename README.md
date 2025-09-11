@@ -1,27 +1,79 @@
-# AngularVercelSsr
+# Angular Landing Page SSR
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 17.0.9.
+Dự án Angular với Server-Side Rendering (SSR) được tạo bằng Angular CLI version 17.0.9.
 
-## Development server
+## Yêu cầu hệ thống
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+- Node.js >= 18.x
+- npm >= 9.x
+- Angular CLI >= 17.x
 
-## Code scaffolding
+## Cài đặt
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+```bash
+# Clone repository
+git clone <repository-url>
+cd angular-landingpage-ssr
 
-## Build
+# Cài đặt dependencies
+npm install
+```
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+## Chạy dự án
 
-## Running unit tests
+### Development (Client-side)
+```bash
+npm start
+# hoặc
+ng serve
+```
+Truy cập: `http://localhost:4200`
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+### Development với SSR
+```bash
+npm run dev:ssr
+```
+Truy cập: `http://localhost:4200`
 
-## Running end-to-end tests
+### Build Production
+```bash
+# Build client + server
+npm run build:ssr
 
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
+# Chạy production server
+npm run serve:ssr
+```
 
-## Further help
+## Cấu trúc dự án
 
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
+```
+angular-landingpage-ssr/
+├── projects/
+│   └── byn-landing-page/     # Library project
+├── src/                      # Main application
+├── dist/                     # Build output
+└── server.ts                 # SSR server
+```
+
+## Scripts có sẵn
+
+- `npm start` - Chạy dev server
+- `npm run build` - Build production
+- `npm run build:ssr` - Build với SSR
+- `npm run serve:ssr` - Chạy SSR server
+- `npm run dev:ssr` - Development với SSR
+- `npm test` - Chạy unit tests
+
+## Deployment
+
+### Vercel
+```bash
+npm run build:ssr
+vercel --prod
+```
+
+### Manual Server
+```bash
+npm run build:ssr
+node dist/server/main.js
+```

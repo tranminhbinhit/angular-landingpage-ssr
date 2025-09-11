@@ -1,4 +1,5 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Inject, PLATFORM_ID } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 
 @Injectable({
   providedIn: 'root'
@@ -6,13 +7,14 @@ import { Injectable } from '@angular/core';
 export class LocalStorageService {
   storage: Storage | any;
 
-  constructor() {
-    if(window) {
+  constructor(@Inject(PLATFORM_ID) private platformId: Object) {
+    if (isPlatformBrowser(this.platformId)) {
       this.storage = window.localStorage;
     }
   }
 
   set(key: string, value: any): void{
+    if (!this.storage) return;
     if(typeof(value) == 'object' && value)
     {
       this.storage[key] = JSON.stringify(value);
@@ -22,23 +24,24 @@ export class LocalStorageService {
   }
 
   get(key: string) : any {
-    return this.storage[key] || false;
+    return this.storage ? this.storage[key] || false : false;
   }
 
   getObject(key: string) : any {
-    return JSON.parse(this.storage[key] || '[]');
+    return this.storage ? JSON.parse(this.storage[key] || '[]') : [];
   }
 
   getValue<T>(key: string): any{
+    if (!this.storage) return [];
     const obj = JSON.parse(this.storage[key] || null);
     return <T>obj || [];
   }
 
   remove(key: string): any{
-    this.storage.removeItem(key);
+    if (this.storage) this.storage.removeItem(key);
   }
 
   clear(){
-    this.storage.clear();
+    if (this.storage) this.storage.clear();
   }
 }
