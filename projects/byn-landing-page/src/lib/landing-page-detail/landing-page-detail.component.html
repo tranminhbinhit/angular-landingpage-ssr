@@ -6,10 +6,7 @@
 <main class="authentication-content" style="margin-bottom: 70px">
   <div class="container">
     <div class="mt-4 mb-4">
-      <app-byn-loading-linear
-        *ngIf="isLoading"
-        [colArray]="[7, 7, 7]"
-      ></app-byn-loading-linear>
+      <app-byn-loading *ngIf="isLoading"></app-byn-loading>
       <div *ngIf="!isLoading" class="row mt-2">
         <!-- <div class="col-md-12">
           <lib-byn-lp-box-image-gird [dataInfo]="{}"></lib-byn-lp-box-image-gird>

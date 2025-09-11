@@ -26,6 +26,7 @@ import { BynLpBoxBannerComponent } from './components/byn-lp-box-banner/byn-lp-b
 import { BynLpBoxCustomComponent } from './components/byn-lp-box-custom/byn-lp-box-custom.component';
 import { BynViewHtmlComponent } from './components/byn-view-html/byn-view-html.component';
 import { BynCoreModule } from 'byn-core';
+import { BynLoadingComponent } from './components/byn-loading/byn-loading.component';
 
 
 @NgModule({
@@ -43,6 +44,7 @@ import { BynCoreModule } from 'byn-core';
     BynLpBoxTableComponent,
     LandingPageDetailComponent,
     BynLoadingLinearComponent,
+    BynLoadingComponent,
     BynImageListViewComponent,
     BynLpBoxHeaderComponent,
     BynLpBoxOrderDetailComponent,
@@ -72,6 +74,7 @@ import { BynCoreModule } from 'byn-core';
     BynLpBoxTableComponent,
     LandingPageDetailComponent,
     BynLoadingLinearComponent,
+    BynLoadingComponent,
     BynImageListViewComponent,
     BynLpBoxHeaderComponent,
     BynLpBoxOrderDetailComponent,

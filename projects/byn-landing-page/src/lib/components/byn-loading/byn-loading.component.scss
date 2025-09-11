@@ -1,0 +1,64 @@
+// Tùy biến nhanh
+$spinner-size: 64px;
+$spinner-border: 6px;
+$backdrop-bg: rgba(255, 255, 255, 0.8); // nền mờ trắng
+$text-color: #333;
+
+// Toàn màn hình, căn giữa
+.loading__backdrop {
+  position: fixed;
+  inset: 0; // top:0; right:0; bottom:0; left:0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: $backdrop-bg;
+  z-index: 9999;
+  /* nếu bạn muốn overlay ngăn click vào phía dưới thì giữ pointer-events: auto; 
+     nếu muốn cho phép click xuyên qua overlay (chỉ hiển thị) thì để none */
+  pointer-events: auto;
+}
+
+// Hộp chứa spinner + text
+.loading__box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+}
+
+// Spinner CSS
+.spinner {
+  width: $spinner-size;
+  height: $spinner-size;
+  border-radius: 50%;
+  border: $spinner-border solid rgba(0,0,0,0.08);
+  border-top-color: #1976d2; /* màu nổi bật */
+  animation: spin 0.9s linear infinite;
+  box-sizing: border-box;
+  /* tạo hiệu ứng 3D nhẹ */
+  transform-style: preserve-3d;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.loading__text {
+  font-size: 14px;
+  color: $text-color;
+  font-weight: 500;
+  text-align: center;
+}
+
+/* Responsive: giảm kích thước trên màn hình nhỏ */
+@media (max-width: 420px) {
+  $small-size: 44px;
+  .spinner { width: $small-size; height: $small-size; border-width: 5px; }
+  .loading__box { padding: 10px 12px; gap: 8px; }
+  .loading__text { font-size: 13px; }
+}
