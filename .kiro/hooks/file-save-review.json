@@ -1,0 +1,13 @@
+{
+  "name": "Angular File Save Review",
+  "version": "1.0.0",
+  "description": "Review Angular code instantly when saving TypeScript, HTML, or SCSS files. Checks Angular 21 rules against changes.",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["src/**/*.ts", "src/**/*.html", "src/**/*.scss", "projects/**/*.ts", "projects/**/*.html", "projects/**/*.scss"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Review the saved file against Angular 21 rules in .kiro/steering/angular.md. Focus on CRITICAL issues only for instant feedback:\n\n1. Standalone component check (standalone: true)\n2. inject() instead of constructor injection\n3. signal() for local state\n4. OnPush change detection\n5. Signal inputs/outputs (input(), output())\n6. No direct window/document usage (SSR)\n\nReport ONLY if violations found. Format:\n❌ CRITICAL: [rule name]\n- Line X: [issue]\n- Fix: [suggestion]\n\nIf no critical issues, respond: '✅ File looks good'"
+  }
+}

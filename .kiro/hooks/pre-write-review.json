@@ -1,0 +1,13 @@
+{
+  "name": "Pre-write Code Review",
+  "version": "1.0.0",
+  "description": "Review AI-generated code before writing to files. Ensures AI follows Angular 21 standards.",
+  "when": {
+    "type": "preToolUse",
+    "toolTypes": ["write"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "BEFORE writing this file, verify it follows Angular 21 rules from .kiro/steering/angular.md:\n\nCRITICAL checks (MUST pass):\n✓ Standalone: true\n✓ inject() function (no constructor DI)\n✓ signal() for state\n✓ OnPush change detection\n✓ input()/output() (no @Input/@Output)\n✓ No 'any' types\n\nWARNING checks:\n✓ RxJS cleanup (takeUntilDestroyed or async pipe)\n✓ No HttpClient in components\n✓ Naming: byn-* prefix, *Service suffix, I* interfaces\n\nIf violations found, FIX the code in your write operation. If all good, proceed with write."
+  }
+}

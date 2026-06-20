@@ -1,0 +1,20 @@
+<!-- SAMPLE FILE: Template Violations -->
+
+<!-- ❌ VIOLATION: Old control flow syntax -->
+<div *ngIf="userId">
+  User ID: {{ userId }}
+</div>
+
+<!-- ❌ VIOLATION: *ngFor instead of @for -->
+<ul>
+  <li *ngFor="let item of items">
+    {{ item }}
+  </li>
+</ul>
+
+<!-- ❌ VIOLATION: *ngSwitch instead of @switch -->
+<div [ngSwitch]="status">
+  <span *ngSwitchCase="'active'">Active</span>
+  <span *ngSwitchCase="'inactive'">Inactive</span>
+  <span *ngSwitchDefault>Unknown</span>
+</div>

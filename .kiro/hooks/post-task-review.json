@@ -1,0 +1,12 @@
+{
+  "name": "Post Task Comprehensive Review",
+  "version": "1.0.0",
+  "description": "Run comprehensive review after completing a task. Checks build, tests, and all Angular rules.",
+  "when": {
+    "type": "postTaskExecution"
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Task completed. Run comprehensive review:\n\n1. Check build: Verify npm run build would succeed\n2. Check tests: Ensure test coverage ≥ 70%\n3. Review against ALL Angular 21 rules:\n   - CRITICAL: standalone, inject(), signals, OnPush, input/output\n   - WARNING: RxJS cleanup, HttpClient placement, naming conventions\n   - INFO: Code quality, documentation\n\nGenerate review report in markdown format:\n\n## 🔍 Task Review Report\n### ❌ Critical Issues (BLOCK)\n### ⚠️ Warnings\n### 💡 Suggestions\n### ✅ Summary\n\nSave report to: review-report.md"
+  }
+}

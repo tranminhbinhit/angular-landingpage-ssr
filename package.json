@@ -7,7 +7,12 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "serve:ssr:angular-landingpage-ssr": "node dist/angular-landingpage-ssr/server/server.mjs"
+    "serve:ssr:angular-landingpage-ssr": "node dist/angular-landingpage-ssr/server/server.mjs",
+    "review:build": "bash .kiro/scripts/check-build.sh",
+    "review:rules": "ts-node .kiro/scripts/check-angular-rules.ts",
+    "review:report": "ts-node .kiro/scripts/generate-review-report.ts",
+    "review:full": "npm run review:build && npm run review:rules && npm run review:report",
+    "precommit": "npm run review:full"
   },
   "private": true,
   "dependencies": {

@@ -1,0 +1,60 @@
+<!-- SAMPLE FILE: Correct Template with Angular 21 Syntax -->
+
+<!-- ✅ Correct: New control flow @if -->
+@if (userId()) {
+  <div class="user-info">
+    User ID: {{ userId() }}
+    User Name: {{ userName() }}
+  </div>
+}
+
+<!-- ✅ Correct: @else block -->
+@if (isLoading()) {
+  <div class="loading">Loading...</div>
+} @else {
+  <div class="content">
+    <!-- ✅ Correct: @for with track -->
+    @for (user of users(); track user.id) {
+      <div class="user-card">
+        <h3>{{ user.name }}</h3>
+        <p>{{ user.email }}</p>
+        <button (click)="onUserChange(user.id)">Select</button>
+      </div>
+    } @empty {
+      <p>No users found.</p>
+    }
+  </div>
+}
+
+<!-- ✅ Correct: @switch control flow -->
+<div class="status-indicator">
+  @switch (counter()) {
+    @case (0) {
+      <span class="badge badge-secondary">Not started</span>
+    }
+    @case (1) {
+      <span class="badge badge-info">In progress</span>
+    }
+    @case (2) {
+      <span class="badge badge-success">Completed</span>
+    }
+    @default {
+      <span class="badge badge-warning">Unknown</span>
+    }
+  }
+</div>
+
+<!-- ✅ Correct: Signal binding -->
+<div class="counter">
+  <p>Counter: {{ counter() }}</p>
+  <button (click)="incrementCounter()">Increment</button>
+</div>
+
+<!-- ✅ Correct: Async pipe for observables -->
+<div class="user-list">
+  @if (users$ | async; as users) {
+    @for (user of users; track user.id) {
+      <div>{{ user.name }}</div>
+    }
+  }
+</div>

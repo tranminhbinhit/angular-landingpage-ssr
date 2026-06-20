@@ -1,0 +1,363 @@
+# GitLab CI/CD Pipeline for Angular 21 Project
+# Includes AI-powered code review and quality gates
+
+stages:
+  - validate      # Code quality and rules validation
+  - build         # Build application and library
+  - test          # Run unit tests
+  - review        # Generate AI review report
+  - deploy        # Deploy (optional, not configured yet)
+
+# Global variables
+variables:
+  NODE_VERSION: "18"
+  NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/.npm"
+  COVERAGE_THRESHOLD: "70"
+
+# Cache configuration
+cache:
+  key:
+    files:
+      - package-lock.json
+  paths:
+    - node_modules/
+    - .npm/
+    - .angular/cache/
+
+# ============================================
+# STAGE 1: VALIDATE
+# ============================================
+
+# Lint check
+lint:
+  stage: validate
+  image: node:${NODE_VERSION}
+  script:
+    - echo "🔍 Running ESLint..."
+    - npm ci --cache .npm --prefer-offline
+    - npm run lint || echo "⚠️ Lint failed but continuing..."
+  only:
+    - merge_requests
+    - main
+    - master
+    - develop
+  allow_failure: true
+  artifacts:
+    when: on_failure
+    reports:
+      codequality: gl-code-quality-report.json
+    expire_in: 1 week
+
+# Angular 21 Rules Validation
+angular-rules-check:
+  stage: validate
+  image: node:${NODE_VERSION}
+  script:
+    - echo "🔍 Checking Angular 21 Rules..."
+    - npm ci --cache .npm --prefer-offline
+    - npx ts-node .kiro/scripts/check-angular-rules.ts
+  only:
+    - merge_requests
+    - main
+    - master
+    - develop
+  artifacts:
+    when: always
+    paths:
+      - review-report.md
+    expire_in: 1 week
+  # CRITICAL: Block pipeline if rules fail
+  allow_failure: false
+
+# ============================================
+# STAGE 2: BUILD
+# ============================================
+
+# Build library (if exists)
+build-library:
+  stage: build
+  image: node:${NODE_VERSION}
+  script:
+    - echo "📚 Building library: byn-landing-page..."
+    - npm ci --cache .npm --prefer-offline
+    - |
+      if [ -d "projects/byn-landing-page" ]; then
+        npm run build byn-landing-page -- --configuration production
+        echo "✅ Library build successful"
+      else
+        echo "ℹ️ No library to build"
+      fi
+  only:
+    - merge_requests
+    - main
+    - master
+    - develop
+  artifacts:
+    paths:
+      - dist/byn-landing-page/
+    expire_in: 1 hour
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - node_modules/
+      - .npm/
+    policy: pull
+
+# Build main application
+build-app:
+  stage: build
+  image: node:${NODE_VERSION}
+  needs: ["build-library"]
+  script:
+    - echo "🏗️ Building main application..."
+    - npm ci --cache .npm --prefer-offline
+    - npm run build -- --configuration production
+    - echo "✅ Application build successful"
+    - |
+      if [ -d "dist" ]; then
+        echo "📦 Build size:"
+        du -sh dist/*
+      fi
+  only:
+    - merge_requests
+    - main
+    - master
+    - develop
+  artifacts:
+    paths:
+      - dist/
+    expire_in: 1 day
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - node_modules/
+      - .npm/
+    policy: pull
+  # CRITICAL: Block if build fails
+  allow_failure: false
+
+# ============================================
+# STAGE 3: TEST
+# ============================================
+
+# Unit tests with coverage
+unit-tests:
+  stage: test
+  image: node:${NODE_VERSION}
+  needs: ["build-app"]
+  script:
+    - echo "🧪 Running unit tests..."
+    - npm ci --cache .npm --prefer-offline
+    - npm run test -- --watch=false --code-coverage --browsers=ChromeHeadless
+    - echo "📊 Checking coverage threshold..."
+    - |
+      COVERAGE=$(grep -oP '"lines":\s*\{\s*"total":\s*\K[0-9.]+' coverage/coverage-summary.json | head -1)
+      echo "Coverage: ${COVERAGE}%"
+      if (( $(echo "$COVERAGE < $COVERAGE_THRESHOLD" | bc -l) )); then
+        echo "❌ Coverage ${COVERAGE}% is below threshold ${COVERAGE_THRESHOLD}%"
+        exit 1
+      else
+        echo "✅ Coverage meets threshold"
+      fi
+  coverage: '/Lines\s*:\s*(\d+\.\d+)%/'
+  only:
+    - merge_requests
+    - main
+    - master
+    - develop
+  artifacts:
+    when: always
+    paths:
+      - coverage/
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/cobertura-coverage.xml
+    expire_in: 1 week
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - node_modules/
+      - .npm/
+    policy: pull
+  # CRITICAL: Block if tests fail or coverage too low
+  allow_failure: false
+
+# ============================================
+# STAGE 4: REVIEW
+# ============================================
+
+# AI-powered code review
+ai-code-review:
+  stage: review
+  image: node:${NODE_VERSION}
+  needs: ["angular-rules-check", "build-app", "unit-tests"]
+  script:
+    - echo "🤖 Generating AI Code Review Report..."
+    - npm ci --cache .npm --prefer-offline
+    - npx ts-node .kiro/scripts/generate-review-report.ts --branch=$CI_COMMIT_REF_NAME --output=review-report.md --verbose
+    - cat review-report.md
+  only:
+    - merge_requests
+  artifacts:
+    when: always
+    paths:
+      - review-report.md
+    expire_in: 30 days
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - node_modules/
+      - .npm/
+    policy: pull
+  # Don't block on review generation failure
+  allow_failure: true
+
+# Post review comment to GitLab MR (requires GITLAB_TOKEN)
+post-review-comment:
+  stage: review
+  image: alpine:latest
+  needs: ["ai-code-review"]
+  before_script:
+    - apk add --no-cache curl jq
+  script:
+    - |
+      if [ -n "$GITLAB_TOKEN" ] && [ -n "$CI_MERGE_REQUEST_IID" ]; then
+        echo "💬 Posting review to Merge Request..."
+        
+        # Read review report
+        REVIEW_BODY=$(cat review-report.md)
+        
+        # Create comment payload
+        COMMENT_BODY=$(jq -n --arg body "$REVIEW_BODY" '{body: $body}')
+        
+        # Post to GitLab API
+        curl --request POST \
+          --header "PRIVATE-TOKEN: $GITLAB_TOKEN" \
+          --header "Content-Type: application/json" \
+          --data "$COMMENT_BODY" \
+          "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/merge_requests/${CI_MERGE_REQUEST_IID}/notes"
+        
+        echo "✅ Review posted to MR"
+      else
+        echo "ℹ️ Skipping MR comment (no token or not in MR context)"
+      fi
+  only:
+    - merge_requests
+  allow_failure: true
+
+# ============================================
+# STAGE 5: DEPLOY (Optional - Not configured)
+# ============================================
+
+# Uncomment and configure when ready to deploy
+# deploy-staging:
+#   stage: deploy
+#   image: node:${NODE_VERSION}
+#   needs: ["build-app", "unit-tests"]
+#   script:
+#     - echo "🚀 Deploying to staging..."
+#     - # Add your deployment commands here
+#   only:
+#     - develop
+#   when: manual
+#   environment:
+#     name: staging
+#     url: https://staging.example.com
+
+# deploy-production:
+#   stage: deploy
+#   image: node:${NODE_VERSION}
+#   needs: ["build-app", "unit-tests"]
+#   script:
+#     - echo "🚀 Deploying to production..."
+#     - # Add your deployment commands here
+#   only:
+#     - main
+#     - master
+#   when: manual
+#   environment:
+#     name: production
+#     url: https://example.com
+
+# ============================================
+# ADDITIONAL JOBS
+# ============================================
+
+# Security audit
+security-audit:
+  stage: validate
+  image: node:${NODE_VERSION}
+  script:
+    - echo "🔒 Running security audit..."
+    - npm ci --cache .npm --prefer-offline
+    - npm audit --audit-level=moderate || echo "⚠️ Security issues found"
+  only:
+    - merge_requests
+    - schedules
+  allow_failure: true
+
+# Bundle size analysis
+analyze-bundle:
+  stage: review
+  image: node:${NODE_VERSION}
+  needs: ["build-app"]
+  script:
+    - echo "📦 Analyzing bundle size..."
+    - |
+      if [ -d "dist" ]; then
+        find dist -name "*.js" -exec ls -lh {} \; | awk '{print $5, $9}'
+        echo ""
+        echo "Total bundle size:"
+        du -sh dist/
+      fi
+  only:
+    - merge_requests
+  artifacts:
+    paths:
+      - dist/
+    expire_in: 1 day
+  allow_failure: true
+
+# ============================================
+# NOTES
+# ============================================
+# 
+# To use this pipeline:
+# 
+# 1. Setup GitLab Runner:
+#    - Install GitLab Runner on your server
+#    - Register runner with your project
+#    - Use Docker executor with node:18 image
+#
+# 2. Configure Variables in GitLab:
+#    Settings > CI/CD > Variables:
+#    - GITLAB_TOKEN (optional, for MR comments)
+#    - COVERAGE_THRESHOLD (default: 70)
+#
+# 3. Protected Branches:
+#    Settings > Repository > Protected Branches:
+#    - Protect: main, master, develop
+#    - Require passing pipeline before merge
+#
+# 4. Merge Request Settings:
+#    Settings > Merge Requests:
+#    - Enable "Pipelines must succeed"
+#    - Enable "All discussions must be resolved"
+#
+# 5. Local Testing:
+#    Before pushing, run locally:
+#    - npm run lint
+#    - npm run build
+#    - npm run test
+#    - npx ts-node .kiro/scripts/check-angular-rules.ts
+#
+# ============================================

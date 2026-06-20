@@ -1,0 +1,13 @@
+{
+  "name": "Manual Full Review",
+  "version": "1.0.0",
+  "description": "Developer-triggered comprehensive review including build and test execution. Use before committing.",
+  "when": {
+    "type": "userTriggered"
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "npm run build && npm run test -- --watch=false --code-coverage",
+    "timeout": 300
+  }
+}
